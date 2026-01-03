@@ -1,0 +1,31 @@
+'use client'
+import { useState, useEffect } from 'react'
+import Sidebar from '@/components/Sidebar'
+import HabitTracker from '@/components/HabitTracker'
+
+export default function Home() {
+  const [darkMode, setDarkMode] = useState(false)
+
+  useEffect(() => {
+    if (darkMode) document.documentElement.classList.add('dark')
+    else document.documentElement.classList.remove('dark')
+  }, [darkMode])
+
+  return (
+    <div className="flex min-h-screen bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-gray-100">
+      <Sidebar />
+      <main className="flex-1 p-4 md:p-6">
+        <header className="mb-6 flex justify-between items-center">
+          <h1 className="text-2xl font-bold">LifeOS Dashboard</h1>
+          <button
+            onClick={() => setDarkMode(!darkMode)}
+            className="px-4 py-2 rounded-lg bg-indigo-600 text-white"
+          >
+            {darkMode ? 'Light' : 'Dark'}
+          </button>
+        </header>
+        <HabitTracker />
+      </main>
+    </div>
+  )
+}
