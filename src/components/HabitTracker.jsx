@@ -1,6 +1,29 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import ContributionGraph from '@/components/ContributionGraph'
+
+function getStreak(history) {
+  const set = new Set(history || [])
+  let streak = 0
+  const d = new Date()
+  while (set.has(d.toISOString().split('T')[0])) {
+    streak++
+    d.setDate(d.getDate() - 1)
+  }
+  return streak
+}
+
+function getWeeklySummary(habits) {
+  const today = new Date()
+  const week = []
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today)
+    d.setDate(today.getDate() - i)
+    week.push(d.toISOString().split('T')[0])
+  }
+  const total = habits.reduce((sum, h) => sum + (h.history || []).filter(d => week.includes(d)).length, 0)
+  return { total, week }
+}
 
 export default function HabitTracker() {
   const [habits, setHabits] = useState(() => {
@@ -15,13 +38,28 @@ export default function HabitTracker() {
     localStorage.setItem('habits', JSON.stringify(habits))
   }, [habits])
 
+  const summary = useMemo(() => getWeeklySummary(habits), [habits])
+
   const addHabit = (name) => {
     setHabits([...habits, { id: Date.now(), name, completed: false, history: [] }])
+  }
+
+  const toggleHabit = (id) => {
+    const today = new Date().toISOString().split('T')[0]
+    setHabits(habits.map(h => {
+      if (h.id !== id) return h
+      const done = !h.completed
+      const history = done ? [...new Set([...(h.history || []), today])] : (h.history || []).filter(d => d !== today)
+      return { ...h, completed: done, history }
+    }))
   }
 
   return (
     <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow">
       <h2 className="text-xl font-semibold mb-4">Habit Tracker</h2>
+      <div className="mb-4 p-3 bg-indigo-50 dark:bg-slate-700 rounded text-sm">
+        This week: <strong>{summary.total}</strong> completions
+      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -36,13 +74,16 @@ export default function HabitTracker() {
       </form>
       <ul className="space-y-2 mb-4">
         {habits.map(h => (
-          <li key={h.id} className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={h.completed}
-              onChange={() => setHabits(habits.map(x => x.id === h.id ? { ...x, completed: !x.completed } : x))}
-            />
-            <span>{h.name}</span>
+          <li key={h.id} className="flex items-center gap-3 justify-between">
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={h.completed}
+                onChange={() => toggleHabit(h.id)}
+              />
+              <span className={h.completed ? 'line-through' : ''}>{h.name}</span>
+            </div>
+            <span className="text-xs text-gray-500">🔥 {getStreak(h.history)}</span>
           </li>
         ))}
       </ul>
