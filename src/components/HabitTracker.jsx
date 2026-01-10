@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
 import ContributionGraph from '@/components/ContributionGraph'
+import Button from '@/components/Button'
 
 function getStreak(history) {
   const set = new Set(history || [])
@@ -54,6 +55,8 @@ export default function HabitTracker() {
     }))
   }
 
+  const deleteHabit = (id) => setHabits(habits.filter(h => h.id !== id))
+
   return (
     <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow">
       <h2 className="text-xl font-semibold mb-4">Habit Tracker</h2>
@@ -70,11 +73,11 @@ export default function HabitTracker() {
         className="flex gap-2 mb-4"
       >
         <input name="habit" placeholder="New habit" className="flex-1 border p-2 rounded dark:bg-slate-700 dark:border-slate-600" />
-        <button type="submit" className="px-4 py-2 bg-indigo-600 text-white rounded">Add</button>
+        <Button>Add</Button>
       </form>
       <ul className="space-y-2 mb-4">
         {habits.map(h => (
-          <li key={h.id} className="flex items-center gap-3 justify-between">
+          <li key={h.id} className="flex items-center gap-3 justify-between group">
             <div className="flex items-center gap-3">
               <input
                 type="checkbox"
@@ -83,7 +86,10 @@ export default function HabitTracker() {
               />
               <span className={h.completed ? 'line-through' : ''}>{h.name}</span>
             </div>
-            <span className="text-xs text-gray-500">🔥 {getStreak(h.history)}</span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-gray-500">🔥 {getStreak(h.history)}</span>
+              <button onClick={() => deleteHabit(h.id)} className="text-red-500 opacity-0 group-hover:opacity-100">×</button>
+            </div>
           </li>
         ))}
       </ul>
