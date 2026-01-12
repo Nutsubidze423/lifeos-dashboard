@@ -1,7 +1,29 @@
 'use client'
-import { useState, useEffect, useMemo } from 'react'
+import { useReducer, useEffect, useMemo } from 'react'
 import ContributionGraph from '@/components/ContributionGraph'
 import Button from '@/components/Button'
+
+function habitReducer(state, action) {
+  switch (action.type) {
+    case 'add':
+      return [...state, { id: Date.now(), name: action.name, completed: false, history: [] }]
+    case 'toggle': {
+      const today = new Date().toISOString().split('T')[0]
+      return state.map(h => {
+        if (h.id !== action.id) return h
+        const done = !h.completed
+        const history = done ? [...new Set([...(h.history || []), today])] : (h.history || []).filter(d => d !== today)
+        return { ...h, completed: done, history }
+      })
+    }
+    case 'delete':
+      return state.filter(h => h.id !== action.id)
+    case 'import':
+      return action.data
+    default:
+      return state
+  }
+}
 
 function getStreak(history) {
   const set = new Set(history || [])
@@ -27,7 +49,7 @@ function getWeeklySummary(habits) {
 }
 
 export default function HabitTracker() {
-  const [habits, setHabits] = useState(() => {
+  const [habits, dispatch] = useReducer(habitReducer, [], () => {
     try {
       return JSON.parse(localStorage.getItem('habits')) || []
     } catch {
@@ -41,21 +63,24 @@ export default function HabitTracker() {
 
   const summary = useMemo(() => getWeeklySummary(habits), [habits])
 
-  const addHabit = (name) => {
-    setHabits([...habits, { id: Date.now(), name, completed: false, history: [] }])
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify(habits, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'habits.json'
+    a.click()
   }
 
-  const toggleHabit = (id) => {
-    const today = new Date().toISOString().split('T')[0]
-    setHabits(habits.map(h => {
-      if (h.id !== id) return h
-      const done = !h.completed
-      const history = done ? [...new Set([...(h.history || []), today])] : (h.history || []).filter(d => d !== today)
-      return { ...h, completed: done, history }
-    }))
+  const importData = (file) => {
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      try {
+        dispatch({ type: 'import', data: JSON.parse(e.target.result) })
+      } catch {}
+    }
+    reader.readAsText(file)
   }
-
-  const deleteHabit = (id) => setHabits(habits.filter(h => h.id !== id))
 
   return (
     <div className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow">
@@ -67,7 +92,7 @@ export default function HabitTracker() {
         onSubmit={(e) => {
           e.preventDefault()
           const name = e.target.habit.value.trim()
-          if (name) addHabit(name)
+          if (name) dispatch({ type: 'add', name })
           e.target.reset()
         }}
         className="flex gap-2 mb-4"
@@ -82,17 +107,24 @@ export default function HabitTracker() {
               <input
                 type="checkbox"
                 checked={h.completed}
-                onChange={() => toggleHabit(h.id)}
+                onChange={() => dispatch({ type: 'toggle', id: h.id })}
               />
               <span className={h.completed ? 'line-through' : ''}>{h.name}</span>
             </div>
             <div className="flex items-center gap-3">
               <span className="text-xs text-gray-500">🔥 {getStreak(h.history)}</span>
-              <button onClick={() => deleteHabit(h.id)} className="text-red-500 opacity-0 group-hover:opacity-100">×</button>
+              <button onClick={() => dispatch({ type: 'delete', id: h.id })} className="text-red-500 opacity-0 group-hover:opacity-100">×</button>
             </div>
           </li>
         ))}
       </ul>
+      <div className="flex gap-2 mb-4">
+        <Button onClick={exportData} variant="secondary">Export</Button>
+        <label className="px-4 py-2 rounded bg-gray-200 text-gray-800 hover:bg-gray-300 dark:bg-slate-700 dark:text-gray-100 cursor-pointer">
+          Import
+          <input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && importData(e.target.files[0])} />
+        </label>
+      </div>
       <ContributionGraph habits={habits} />
     </div>
   )
