@@ -1,0 +1,18 @@
+# LifeOS Dashboard
+
+A personal dashboard built with Next.js, React, and Tailwind CSS.
+
+## Setup
+
+```bash
+npm install
+npm run dev
+```
+
+## Features
+
+- Dark mode with localStorage persistence
+- Sidebar navigation
+- Habit tracker with GitHub-style contribution graph
+- Weekly summary and streaks
+- Export/import habits
