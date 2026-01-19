@@ -31,6 +31,14 @@ export default function ContributionGraph({ habits = [] }) {
     return 'bg-green-600 dark:bg-green-500'
   }
 
+  if (habits.length === 0) {
+    return (
+      <div className="mt-4 p-4 rounded-lg bg-gray-50 dark:bg-slate-700 text-sm text-gray-500">
+        Add a habit to see your contribution graph.
+      </div>
+    )
+  }
+
   return (
     <div className="mt-4">
       <h3 className="text-sm font-semibold mb-2">Contribution Graph</h3>
