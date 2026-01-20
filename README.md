@@ -16,3 +16,10 @@ npm run dev
 - Habit tracker with GitHub-style contribution graph
 - Weekly summary and streaks
 - Export/import habits
+
+## Components
+
+- `Sidebar` - responsive navigation
+- `HabitTracker` - habit management with streaks
+- `ContributionGraph` - GitHub-style activity graph
+- `Button` - reusable button primitive
